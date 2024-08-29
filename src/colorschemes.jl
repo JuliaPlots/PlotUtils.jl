@@ -237,7 +237,7 @@ function cgrad(
 end
 
 function cgrad(colors, args...; kwargs...)
-    colors ≡ :default && (colors = :inferno)
+    colors ≡ :default && (colors = DEFAULT_COLOR_GRADIENT[])
     return cgrad(get_colorscheme(colors), args...; kwargs...)
 end
 
@@ -335,7 +335,7 @@ is_colorscheme(sym) =
     sym ∈ keys(COLORSCHEME_ALIASES) ||
     sym ∈ keys(MISC_COLORSCHEMES)
 
-const DEFAULT_COLOR_GRADIENT = Ref(cgrad(ColorSchemes.colorschemes[:inferno]))
+const DEFAULT_COLOR_GRADIENT = Ref(cgrad(ColorSchemes.colorschemes[:haline]))
 
 ## Compat
 
