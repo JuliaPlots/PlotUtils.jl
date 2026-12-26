@@ -190,6 +190,20 @@ end
             end
         end
 
+        @testset "Plots.jl/issues/4136" begin
+            # the step only gets larger as the limits grow
+            function spacing(lo, hi)
+                ticks, = optimize_ticks(lo, hi, k_min = 4, k_max = 8, steady_step = true)
+                return ticks[2] - ticks[1]
+            end
+            for (lo, hi) in ((0.0, 1.0), (-0.03, 1.03))
+                steps = [spacing(lo * h, hi * h) for h in 1:0.1:200]
+                @test all(diff(steps) .> -1.0e-9)
+            end
+            @test optimize_ticks(0.0, 35.0, k_min = 4, k_max = 8)[1] == 0:5:35
+            @test optimize_ticks(0.0, 35.0, k_min = 4, k_max = 8, steady_step = true)[1] == 0:10:30
+        end
+
         @testset "Plots.jl/issues/3859" begin
             x, y = extrema([-1.7055509600077687e307, -1.3055509600077687e307, -1.0e300])
             test_ticks(x, y, optimize_ticks(x, y, k_min = 4, k_max = 8)[1])

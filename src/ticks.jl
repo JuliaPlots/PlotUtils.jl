@@ -56,7 +56,8 @@ optimize_ticks() = Any[]
                    k_min = 2, k_max = 10, k_ideal = 5,
                    granularity_weight = 1/4, simplicity_weight = 1/6,
                    coverage_weight = 1/3, niceness_weight = 1/4,
-                   strict_span = true, span_buffer = nothing)
+                   strict_span = true, span_buffer = nothing,
+                   steady_step = false)
 
 Find some reasonable values for tick marks.
 
@@ -80,6 +81,11 @@ tight fit around the data, optimal number of ticks, and simple numbers.
 *    `strict_span`:
 
     True if no ticks should be outside [x_min, x_max]. Defaults to true.
+
+*    `steady_step`:
+
+    Keeps the tick step from jumping back and forth as the limits grow, e.g. in animations.
+    Needs `strict_span`, and has no effect on log scales or dates. Defaults to false.
 
 *    `Q`:
 
@@ -137,6 +143,8 @@ and the variables here are:
 *  `q`: element of `Q`.
 *  `i`: index of `q` ∈ `Q`.
 *  `v`: 1 if label range includes 0, 0 otherwise.
+
+With `steady_step`, `coverage` is the inverse ratio.
 """
 function optimize_ticks(
         x_min::T,
@@ -153,6 +161,7 @@ function optimize_ticks(
         strict_span = true,
         span_buffer = nothing,
         scale = nothing,
+        steady_step::Bool = false,
     ) where {T}
     rtol = T <: AbstractFloat ? 1000.0 * eps(T) : Base.rtoldefault(x_min, x_max, 0)
     if isapprox(x_min, x_max, rtol = rtol)
@@ -187,6 +196,7 @@ function optimize_ticks(
             is_log_scale,
             base_float,
             base,
+            steady_step && sspan && !is_log_scale,
         )
 
         if isinf(high_score)
@@ -220,6 +230,7 @@ function optimize_ticks_typed(
         is_log_scale,
         base_float::F,
         base::Integer,
+        steady_step,
     ) where {F <: AbstractFloat}
     xspan = x_max - x_min
 
@@ -234,7 +245,7 @@ function optimize_ticks_typed(
     )
 
     viewmin_best, viewmax_best = x_min, x_max
-    high_score = -Inf
+    high_score = qscore_best = F(-Inf)
 
     S_best = Vector{F}(undef, k_max)
     len_S_best = length(S_best)
@@ -315,7 +326,11 @@ function optimize_ticks_typed(
                         # coverage
                         c = if len > 1
                             effective_span = (len - 1) * tickspan
-                            1.5xspan / effective_span
+                            if steady_step
+                                effective_span / xspan
+                            else
+                                1.5xspan / effective_span
+                            end
                         else
                             F(0)
                         end
@@ -327,16 +342,23 @@ function optimize_ticks_typed(
                             niceness_weight * qscore
 
                         # strict limits on coverage
-                        if strict_span && span > xspan
+                        if strict_span && span > xspan && !steady_step
                             score -= 10000
                         end
                         if span ≥ 2xspan
                             score -= 1000
                         end
 
-                        if score > high_score && (k_min ≤ len ≤ k_max)
+                        # rounding errors must not decide between equal scores
+                        better = if steady_step && isapprox(score, high_score; rtol = 1000eps(F))
+                            qscore > qscore_best
+                        else
+                            score > high_score
+                        end
+
+                        if better && (k_min ≤ len ≤ k_max)
                             viewmin_best, viewmax_best = viewmin, viewmax
-                            high_score, len_S_best = score, len
+                            high_score, len_S_best, qscore_best = score, len, qscore
                             copyto!(S_best, view(S, 1:len))
                         end
                         r += 1
@@ -363,6 +385,7 @@ optimize_ticks(
     niceness_weight = nothing,
     strict_span = true,
     span_buffer = nothing,
+    steady_step = false,
 ) = optimize_ticks(
     convert(DateTime, x_min),
     convert(DateTime, x_max),
@@ -383,6 +406,7 @@ function optimize_ticks(
         niceness_weight = nothing,
         strict_span = true,
         span_buffer = nothing,
+        steady_step = false,
     )
     if x_min == x_max
         x_max += Second(1)
