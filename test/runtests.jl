@@ -34,6 +34,10 @@ is_64b() = Sys.WORD_SIZE == 64
     @test typeof(grad) == PlotUtils.ContinuousColorGradient
     @test plot_color(grad) ≡ grad
 
+    @test color_list(cgrad(:default)) == color_list(grad) == color_list(cgrad(:haline))
+    @test color_list(palette(:default)) == color_list(palette(:seaborn_colorblind))
+    @test color_list(palette(:plots_v1))[1] ≈ RGB(0, 0.6056, 0.9787) atol = 1.0e-3
+
     # JuliaPlots/Plots.jl/issues/4270
     @test get(grad, BigFloat(1), (-0.0003354626279, 1.0)) isa RGBA{BigFloat}
 
