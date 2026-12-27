@@ -354,7 +354,9 @@ end
     optimize_ticks(0.1123, 100.132)  # warmup
     stats = @timed optimize_ticks(0.1123, 100.132)
     @test stats.bytes < 3_000  # ~ 2_896 (on 1.12)
-    @test stats.time < 2.0e-3  # ~ 0.21ms (on 1.12)
+    # the minimum of several runs, a single one is noisy on CI runners
+    time = minimum(_ -> @elapsed(optimize_ticks(0.1123, 100.132)), 1:50)
+    @test time < 2.0e-3  # ~ 0.21ms (on 1.12)
     #=
     history:
     ~ 736B (on 1.9)
