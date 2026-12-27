@@ -68,10 +68,13 @@ develop_stable_Plots() = begin
     tmpd = mktempdir()
     Plots_jl = joinpath(tmpd, "Plots.jl")
 
-    toml = failsafe_clone_checkout(Plots_jl, "https://github.com/JuliaPlots/Plots.jl", "Plots")
-    fake_supported_version!(Plots_jl, toml)
+    failsafe_clone_checkout(Plots_jl, "https://github.com/JuliaPlots/Plots.jl", "Plots")
+    paths = [joinpath(Plots_jl, pkg) for pkg in ("PlotThemes", "RecipesPipeline", "Plots")]
+    for path in paths
+        fake_supported_version!(path, joinpath(path, "Project.toml"))
+    end
 
-    Pkg.develop(path = dirname(toml))
+    Pkg.develop([PackageSpec(; path) for path in paths])
     Pkg.status(["PlotUtils", "Plots"])
     nothing
 end
