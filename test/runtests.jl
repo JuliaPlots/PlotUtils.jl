@@ -96,6 +96,8 @@ end
     @test RGB(get(cmap, 0.15)) ≈ RGB(0.75, 0.75, 0.75)
     @test RGB(get(cmap, 0.5)) ≈ RGB(1.0, 0.86764705, 0.625)
     @test RGB(get(cmap, 0.8)) ≈ RGB(1.0, 0.73529411, 0.25)
+    # exactly on the given values
+    @test get.(Ref(cmap), [0.0, 0.2, 1.0]) == color_list(cmap)
 end
 
 @testset "reverse" begin

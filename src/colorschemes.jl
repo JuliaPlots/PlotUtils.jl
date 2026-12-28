@@ -53,9 +53,10 @@ Base.show(io::IO, m::MIME"image/svg+xml", cg::ContinuousColorGradient) =
 
 function sample_color(cg::ContinuousColorGradient, x::AbstractFloat)
     c, v = cg.colors, cg.values
-    if (index = findfirst(==(x), v)) ≡ nothing
+    index = searchsortedfirst(v, x)
+    if index > length(v) || v[index] != x
         nm1 = length(v) - 1
-        i = min(nm1, findlast(<(x), v))
+        i = min(nm1, index - 1)
         r = (x - v[i]) / (v[i + 1] - v[i])
         index = (i + r - 1) / nm1
     end
