@@ -140,6 +140,16 @@ end
         )
     end
 
+    @testset "milliseconds" begin
+        t = DateTime(2020, 1, 1, 0, 0, 12)
+        ticks, viewmin, viewmax = optimize_ticks(t + Millisecond(345), t + Millisecond(645))
+        @test ticks == t .+ Millisecond.(300:100:700)
+        @test (viewmin, viewmax) == (ticks[1], ticks[end])
+        ticks, viewmin, viewmax = optimize_ticks(t + Millisecond(345), t + Millisecond(385))
+        @test ticks == t .+ Millisecond.(340:10:390)
+        @test (viewmin, viewmax) == (ticks[1], ticks[end])
+    end
+
     @testset "small range" begin
         @testset "small range $x, $(i)ϵ" for x in exp10.(-12:12), i in -5:5
             y = x + i * eps(x)
