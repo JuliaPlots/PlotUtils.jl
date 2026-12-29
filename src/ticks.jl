@@ -482,26 +482,8 @@ function optimize_ticks(
                         minute(x_min),
                         second(x_min),
                     )
-                elseif scale ≡ Millisecond(100)
-                    DateTime(
-                        year(x_min),
-                        month(x_min),
-                        day(x_min),
-                        hour(x_min),
-                        minute(x_min),
-                        second(x_min),
-                        millisecond(x_min) % 100,
-                    )
-                elseif scale ≡ Millisecond(10)
-                    DateTime(
-                        year(x_min),
-                        month(x_min),
-                        day(x_min),
-                        hour(x_min),
-                        minute(x_min),
-                        second(x_min),
-                        millisecond(x_min) % 10,
-                    )
+                elseif scale ≡ Millisecond(100) || scale ≡ Millisecond(10)
+                    floor(x_min, scale)
                 else
                     x_min
                 end
